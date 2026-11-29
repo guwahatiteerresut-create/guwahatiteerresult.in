@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
+*.log
+
+# secrets and live data — never commit
+config/
+database/

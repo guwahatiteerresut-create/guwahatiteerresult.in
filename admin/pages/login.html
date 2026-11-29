@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f16">
+<meta name="robots" content="noindex, nofollow">
+<title>Sign in — Teer Admin</title>
+<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin/assets/css/admin.css?v=7">
+</head>
+<body class="login-page">
+
+<div class="wrap login-card">
+  <div class="login-head">
+    <div class="mark">GT</div>
+    <h1>Teer Admin</h1>
+    <p>Guwahati Teer result control room</p>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form class="form" id="login-form" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input type="text" name="username" autocomplete="username" placeholder="admin" required autofocus>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+        </label>
+        <button class="btn" type="submit" id="signin-btn">Sign in</button>
+        <p class="log" id="log"></p>
+      </form>
+    </div>
+  </div>
+
+  <p class="muted small" style="text-align:center;margin-top:14px">
+    Credentials live in <span class="mono">config.json</span><br>
+    <a href="/">← back to the public site</a>
+  </p>
+</div>
+
+<script src="/admin/assets/js/login.js?v=7"></script>
+</body>
+</html>

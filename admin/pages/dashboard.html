@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f16">
+<meta name="robots" content="noindex, nofollow">
+<title>Dashboard — Teer Admin</title>
+<link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/admin/assets/css/admin.css?v=7">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="logo" href="/admin/dashboard">
+      <span class="logo-mark">GT</span>
+      <span class="logo-text"><strong>Teer Admin</strong><em>dashboard</em></span>
+    </a>
+    <div class="topbar-right">
+      <button class="btn ghost" id="signout" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats">
+    <div class="stat" id="stat-today">
+      <span class="k">Today</span>
+      <span class="v">--</span>
+    </div>
+    <div class="stat" id="stat-drafts">
+      <span class="k">Drafts</span>
+      <span class="v" id="stat-draft">0</span>
+    </div>
+    <div class="stat">
+      <span class="k">Live draws</span>
+      <span class="v" id="stat-total">0</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2 id="form-title">Enter result</h2>
+      <span class="badge draft" id="form-state">draft</span>
+    </div>
+    <div class="card-body">
+      <form class="form" id="entry-form" novalidate>
+        <label class="field">
+          <span>Date</span>
+          <input type="date" name="date" required>
+        </label>
+        <div class="duo">
+          <label class="field">
+            <span>1st round</span>
+            <input type="text" name="r1" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>2nd round</span>
+            <input type="text" name="r2" inputmode="numeric" maxlength="2" placeholder="00" autocomplete="off">
+          </label>
+        </div>
+        <div class="act-row">
+          <button class="btn ghost" type="button" id="draft-btn">Save draft</button>
+          <button class="btn" type="submit" id="save-btn">Confirm &amp; publish</button>
+        </div>
+        <p class="hint" id="hint">Nothing is visible on the site until you publish.</p>
+        <p class="log" id="log"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Round times</h2>
+      <button class="btn ghost" id="time-save" type="button">Save times</button>
+    </div>
+    <div class="card-body">
+      <div class="duo">
+        <label class="field">
+          <span>First round</span>
+          <input type="time" name="fr" id="time-fr" step="60">
+        </label>
+        <label class="field">
+          <span>Second round</span>
+          <input type="time" name="sr" id="time-sr" step="60">
+        </label>
+      </div>
+      <p class="hint" id="time-log">Changes the headings and timings on every public page.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Appearance</h2>
+      <button class="btn ghost" id="theme-save" type="button">Save colours</button>
+    </div>
+    <div class="card-body">
+      <div class="swatches" id="swatches">
+        <label class="swatch">
+          <input type="color" id="c-brand" value="#00695c">
+          <span class="swatch-t">Header</span>
+          <span class="sw-hex mono" id="h-brand">#00695c</span>
+        </label>
+        <label class="swatch">
+          <input type="color" id="c-deep" value="#004d40">
+          <span class="swatch-t">Header deep</span>
+          <span class="sw-hex mono" id="h-deep">#004d40</span>
+        </label>
+        <label class="swatch">
+          <input type="color" id="c-mid" value="#00897b">
+          <span class="swatch-t">Accent</span>
+          <span class="sw-hex mono" id="h-mid">#00897b</span>
+        </label>
+        <label class="swatch">
+          <input type="color" id="c-soft" value="#e0f2f1">
+          <span class="swatch-t">Tint</span>
+          <span class="sw-hex mono" id="h-soft">#e0f2f1</span>
+        </label>
+        <label class="swatch">
+          <input type="color" id="c-line" value="#b2dfdb">
+          <span class="swatch-t">Border</span>
+          <span class="sw-hex mono" id="h-line">#b2dfdb</span>
+        </label>
+      </div>
+
+      <div class="presets" id="presets">
+        <button class="chip" type="button" data-preset="teal">Teal</button>
+        <button class="chip" type="button" data-preset="blue">Blue</button>
+        <button class="chip" type="button" data-preset="indigo">Indigo</button>
+        <button class="chip" type="button" data-preset="maroon">Maroon</button>
+        <button class="chip" type="button" data-preset="slate">Slate</button>
+        <button class="chip" type="button" data-preset="forest">Forest</button>
+      </div>
+
+      <div class="preview" id="preview" aria-hidden="true">
+        <div class="pv-head" id="pv-head">
+          <span class="pv-mark" id="pv-mark">GT</span>
+          <span class="pv-name" id="pv-name">Guwahati Teer Result</span>
+          <span class="pv-nav" id="pv-nav">Home</span>
+        </div>
+        <div class="pv-body" id="pv-body">
+          <div class="pv-thead" id="pv-thead">
+            <span>Date</span><span>1st</span><span>2nd</span>
+          </div>
+          <div class="pv-row">
+            <span class="mono">24 Nov</span><span class="mono">12</span><span class="mono">34</span>
+          </div>
+          <span class="pv-link" id="pv-link">View all results</span>
+        </div>
+      </div>
+
+      <p class="hint">These are the five colours used across the public site. Presets fill all five at once.</p>
+      <p class="log" id="theme-log"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Site content</h2>
+      <button class="btn ghost" id="site-save" type="button">Save content</button>
+    </div>
+    <div class="card-body">
+      <div class="form">
+        <label class="field">
+          <span>Site name</span>
+          <input type="text" id="site-name" maxlength="300" autocomplete="off">
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Brand name</span>
+            <input type="text" id="site-brandName" maxlength="300" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Domain</span>
+            <input type="text" id="site-domain" maxlength="300" autocomplete="off">
+          </label>
+        </div>
+        <label class="field">
+          <span>Ticker line 1</span>
+          <input type="text" id="site-ticker1" maxlength="300" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Ticker line 2</span>
+          <input type="text" id="site-ticker2" maxlength="300" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Ticker line 3</span>
+          <input type="text" id="site-ticker3" maxlength="300" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Notice bar</span>
+          <textarea id="site-notice" rows="2" maxlength="300"></textarea>
+        </label>
+        <label class="field">
+          <span>Footer line</span>
+          <textarea id="site-footer" rows="2" maxlength="300"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Phone</span>
+            <input type="text" id="site-phone" maxlength="120" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Email</span>
+            <input type="text" id="site-email" maxlength="120" autocomplete="off">
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="field">
+            <span>WhatsApp</span>
+            <input type="text" id="site-whatsapp" maxlength="120" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Telegram</span>
+            <input type="text" id="site-telegram" maxlength="120" autocomplete="off">
+          </label>
+        </div>
+      </div>
+      <p class="hint">These lines appear on the public pages. Times in the ticker are shown separately; use {fr} and {sr} placeholders if you want the live round times inside a ticker line.</p>
+      <p class="log" id="site-log"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Security</h2>
+    </div>
+    <div class="card-body">
+      <form class="form" id="pw-form" novalidate>
+        <label class="field">
+          <span>Current password</span>
+          <input type="password" id="pw-current" autocomplete="current-password">
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>New password</span>
+            <input type="password" id="pw-next" autocomplete="new-password">
+          </label>
+          <label class="field">
+            <span>Confirm new password</span>
+            <input type="password" id="pw-confirm" autocomplete="new-password">
+          </label>
+        </div>
+        <button class="btn" type="submit" id="pw-save">Change password</button>
+      </form>
+      <p class="hint">At least 8 characters. Changing it signs out every open session, including this one.</p>
+      <p class="log" id="pw-log"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Tools</h2>
+    </div>
+    <div class="card-body">
+      <div class="act-row">
+        <button class="btn ghost" id="backup-btn" type="button">Backup now</button>
+        <a class="btn ghost" href="/api/admin/export" id="export-link">Download database</a>
+      </div>
+      <div class="act-row" style="margin-top:8px">
+        <button class="btn danger" id="purge-btn" type="button">Delete all drafts</button>
+      </div>
+      <p class="hint">Backups are written to <span class="mono">database/backups/</span>, newest 20 kept. Deleting drafts cannot be undone.</p>
+      <p class="log" id="tools-log"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Draws by month</h2>
+      <button class="btn ghost" id="refresh" type="button">Refresh</button>
+    </div>
+    <div class="filterbar">
+      <select class="stg-select" id="list-month" aria-label="Month"></select>
+      <input type="search" id="search" placeholder="Filter by date — 24 Nov, 2026-11" autocomplete="off">
+      <button class="chip on" id="f-all" type="button">All</button>
+      <button class="chip" id="f-draft" type="button">Drafts</button>
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="empty hidden" id="empty">No entries match this filter.</div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Page titles &amp; headings</h2>
+      <button class="btn ghost" id="page-save" type="button">Save</button>
+    </div>
+    <div class="card-body">
+      <label class="field">
+        <span>Page</span>
+        <select id="page-key" class="stg-select">
+          <option value="home">Home</option>
+          <option value="history">Result history</option>
+          <option value="record">Record</option>
+          <option value="target">Target number</option>
+          <option value="about">About</option>
+          <option value="contact">Contact</option>
+          <option value="blog">Blog</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Browser title</span>
+        <input type="text" id="page-title" maxlength="200" placeholder="{date} is replaced with today's date">
+      </label>
+      <label class="field">
+        <span>Heading (H1)</span>
+        <input type="text" id="page-h1" maxlength="200" placeholder="{date} is replaced with today's date">
+      </label>
+      <p class="hint" id="page-log"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Blog posts</h2>
+      <button class="btn ghost" id="blog-new" type="button">New post</button>
+    </div>
+    <div class="card-body" id="blog-form-wrap" style="display:none">
+      <form class="form" id="blog-form" novalidate>
+        <input type="hidden" name="original" id="blog-original">
+        <label class="field">
+          <span>Title</span>
+          <input type="text" name="title" id="blog-title" maxlength="140" required>
+        </label>
+        <label class="field">
+          <span>Slug (URL)</span>
+          <input type="text" name="slug" id="blog-slug" maxlength="80" placeholder="auto from title">
+        </label>
+        <label class="field">
+          <span>Excerpt (optional)</span>
+          <input type="text" name="excerpt" id="blog-excerpt" maxlength="300">
+        </label>
+        <label class="field">
+          <span>Body (plain text — headings with #, lists with - , **bold**, *italic*, [link](url))</span>
+          <textarea name="body" id="blog-body" rows="12" required style="width:100%;background:var(--bg);border:1px solid var(--line-2);color:var(--ink);border-radius:12px;padding:12px 14px;font-family:var(--mono);font-size:.9rem"></textarea>
+        </label>
+        <div class="act-row">
+          <button class="btn ghost" type="button" id="blog-draft">Save draft</button>
+          <button class="btn" type="submit" id="blog-publish">Confirm &amp; publish</button>
+        </div>
+        <p class="log" id="blog-log"></p>
+      </form>
+    </div>
+    <ul class="list" id="blog-list"></ul>
+    <div class="empty hidden" id="blog-empty">No posts yet.</div>
+  </section>
+
+  <p class="muted small" style="text-align:center;padding:6px 0 14px">
+    <a href="/" target="_blank" rel="noopener">Open public site ↗</a>
+  </p>
+</main>
+
+<script src="/admin/assets/js/dashboard.js?v=9"></script>
+</body>
+</html>
