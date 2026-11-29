@@ -151,7 +151,7 @@ async function getConfig(env) {
   if (!cfg) {
     const hash = await hashPassword(DEFAULT_CONFIG.adminPassword);
     cfg = { adminUsername: DEFAULT_CONFIG.adminUsername, adminPasswordHash: hash };
-    await env.GT_STORE.put(CONFIG_KEY, JSON.stringify(cfg));
+    await kvPut(env, CONFIG_KEY, JSON.stringify(cfg));
   }
   return cfg;
 }
@@ -160,23 +160,32 @@ async function readStore(env) {
   if (raw) return hydrate(raw);
   return emptyStore();
 }
+async function kvPut(env, key, value, options = {}) {
+  for (let i = 0; i < 3; i++) {
+    try {
+      await env.GT_STORE.put(key, value, options);
+      return;
+    } catch (e) {
+      if (i === 2) throw new Error('Storage is busy. Try again in a moment.');
+      await new Promise(r => setTimeout(r, 300 * (i + 1)));
+    }
+  }
+}
+
 async function writeStore(env, store) {
   store.results.sort((a, b) => (a.date < b.date ? 1 : -1));
   store.updated = istNow();
-  await env.GT_STORE.put(STORE_KEY, JSON.stringify(store));
-  // live snapshot for static hosts
-  await env.GT_STORE.put('public_snapshot', JSON.stringify(publicSnapshot(store)));
+  await kvPut(env, STORE_KEY, JSON.stringify(store));
+  try { await kvPut(env, 'public_snapshot', JSON.stringify(publicSnapshot(store))); } catch {}
 }
 
 async function commit(env, mutate) {
   const store = await readStore(env);
-  const snapshot = JSON.stringify(store);
   try {
     const out = await mutate(store);
     await writeStore(env, store);
     return out;
   } catch (err) {
-    // best-effort rollback in memory only; KV already unchanged on throw before write
     throw err;
   }
 }
@@ -214,12 +223,12 @@ async function isAuthed(request, env) {
     return false;
   }
   sess.seen = Date.now() / 1000;
-  await env.GT_STORE.put('session:' + token, JSON.stringify(sess), { expirationTtl: SESSION_TTL });
+  await kvPut(env, 'session:' + token, JSON.stringify(sess), { expirationTtl: SESSION_TTL });
   return true;
 }
 async function newSession(env, user, ip) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)));
-  await env.GT_STORE.put('session:' + token, JSON.stringify({ user, seen: Date.now() / 1000, ip }), { expirationTtl: SESSION_TTL });
+  await kvPut(env, 'session:' + token, JSON.stringify({ user, seen: Date.now() / 1000, ip }), { expirationTtl: SESSION_TTL });
   return token;
 }
 async function dropSession(request, env) {
@@ -237,7 +246,7 @@ async function noteFailure(env, ip) {
   const a = (await env.GT_STORE.get('attempts:' + ip, 'json')) || { fails: 0, until: 0 };
   a.fails = (a.fails || 0) + 1;
   if (a.fails >= MAX_FAILS) { a.until = Date.now() / 1000 + LOCK_SECONDS; a.fails = 0; }
-  await env.GT_STORE.put('attempts:' + ip, JSON.stringify(a), { expirationTtl: LOCK_SECONDS + 60 });
+  await kvPut(env, 'attempts:' + ip, JSON.stringify(a), { expirationTtl: LOCK_SECONDS + 60 });
 }
 async function clearFailures(env, ip) { await env.GT_STORE.delete('attempts:' + ip); }
 
@@ -489,13 +498,13 @@ export async function onRequest(context) {
   if (path === '/api/backup' && method === 'POST') {
     const store = await readStore(env);
     const name = 'backup-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
-    await env.GT_STORE.put('backup:' + name, JSON.stringify(store));
+    await kvPut(env, 'backup:' + name, JSON.stringify(store));
     return respond({ ok: true, file: name, rows: store.results.length });
   }
   // POST /api/admin/purge-drafts
   if (path === '/api/admin/purge-drafts' && method === 'POST') {
     const snap = await readStore(env);
-    await env.GT_STORE.put('backup:pre-purge-' + Date.now() + '.json', JSON.stringify(snap));
+    await kvPut(env, 'backup:pre-purge-' + Date.now() + '.json', JSON.stringify(snap));
     const removed = await commit(env, async (store) => {
       const before = store.results.length;
       store.results = store.results.filter(r => r.status !== 'draft');
@@ -514,7 +523,7 @@ export async function onRequest(context) {
     if (next.length < 8) return respond({ error: 'New password must be at least 8 characters.' }, 400);
     if (next.length > 128) return respond({ error: 'New password is too long.' }, 400);
     cfg.adminPasswordHash = await hashPassword(next);
-    await env.GT_STORE.put(CONFIG_KEY, JSON.stringify(cfg));
+    await kvPut(env, CONFIG_KEY, JSON.stringify(cfg));
     // kill all sessions so the new password takes effect everywhere
     try {
       let cursor;
