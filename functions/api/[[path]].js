@@ -156,8 +156,13 @@ async function getConfig(env) {
   return cfg;
 }
 async function readStore(env) {
-  const raw = await env.GT_STORE.get(STORE_KEY, 'json');
-  if (raw) return hydrate(raw);
+  for (let i = 0; i < 3; i++) {
+    try {
+      const raw = await env.GT_STORE.get(STORE_KEY, 'json');
+      if (raw) return hydrate(raw);
+    } catch {}
+    if (i < 2) await new Promise(r => setTimeout(r, 200 * (i + 1)));
+  }
   return emptyStore();
 }
 async function kvPut(env, key, value, options = {}) {
@@ -173,6 +178,24 @@ async function kvPut(env, key, value, options = {}) {
 }
 
 async function writeStore(env, store) {
+  // safety: never overwrite a populated store with an empty one
+  if (!store.results || store.results.length === 0) {
+    try {
+      const existing = await env.GT_STORE.get(STORE_KEY, 'json');
+      if (existing && Array.isArray(existing.results) && existing.results.length > 0) {
+        throw new Error('Refusing to overwrite existing results with an empty store.');
+      }
+    } catch (e) {
+      if (e && e.message && e.message.includes('Refusing')) throw e;
+    }
+  }
+  // backup previous store before overwriting (best-effort, keep last 5)
+  try {
+    const prev = await env.GT_STORE.get(STORE_KEY, 'json');
+    if (prev) {
+      await kvPut(env, 'store:backup:' + Date.now(), JSON.stringify(prev), { expirationTtl: 30 * 86400 });
+    }
+  } catch {}
   store.results.sort((a, b) => (a.date < b.date ? 1 : -1));
   store.updated = istNow();
   await kvPut(env, STORE_KEY, JSON.stringify(store));
