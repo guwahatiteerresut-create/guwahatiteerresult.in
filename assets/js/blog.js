@@ -145,7 +145,7 @@
 
           var title = document.createElement('h2');
           var a = document.createElement('a');
-          a.href = 'blog/' + encodeURIComponent(p.slug);
+          a.href = '/blog/' + encodeURIComponent(p.slug);
           a.textContent = p.title;
           title.appendChild(a);
 
@@ -158,7 +158,7 @@
 
           var read = document.createElement('a');
           read.className = 'read-more';
-          read.href = 'blog/' + encodeURIComponent(p.slug);
+          read.href = '/blog/' + encodeURIComponent(p.slug);
           read.textContent = 'Read more →';
 
           card.appendChild(title);

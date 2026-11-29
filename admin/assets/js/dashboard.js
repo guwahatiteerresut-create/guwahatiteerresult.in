@@ -19,6 +19,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var pad = function (n) { return String(n).padStart(2, '0'); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -132,7 +133,7 @@
 
     $('list').innerHTML = shown.map(function (r) {
       var live = r.status === 'live';
-      return '<li data-date="' + r.date + '" class="' + r.status + '">' +
+      return '<li data-date="' + esc(r.date) + '" class="' + r.status + '">' +
         '<span class="d">' + r.date + '<em>' + pretty(r.date).split(',')[0] + '</em></span>' +
         '<span class="n">' + num(r.r1) + '<span class="sep">/</span>' + num(r.r2) + '</span>' +
         '<span class="badge ' + r.status + '">' + (live ? 'live' : 'draft') + '</span>' +

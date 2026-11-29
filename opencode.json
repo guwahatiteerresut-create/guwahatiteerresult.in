@@ -9,11 +9,10 @@
       }
     },
     "cloudflare": {
-      "type": "local",
-      "command": ["npx", "-y", "@cloudflare/mcp-server-cloudflare"],
-      "environment": {
-        "CLOUDFLARE_API_TOKEN": "${env:CLOUDFLARE_API_TOKEN}",
-        "CLOUDFLARE_ACCOUNT_ID": "428f01a0a8772f51ebefcd1fb00a7c9f"
+      "type": "remote",
+      "url": "https://mcp.cloudflare.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:CLOUDFLARE_API_TOKEN}"
       }
     }
   }
