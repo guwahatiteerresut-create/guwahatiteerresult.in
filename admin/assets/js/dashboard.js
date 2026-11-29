@@ -133,13 +133,13 @@
 
     $('list').innerHTML = shown.map(function (r) {
       var live = r.status === 'live';
-      return '<li data-date="' + esc(r.date) + '" class="' + r.status + '">' +
-        '<span class="d">' + r.date + '<em>' + pretty(r.date).split(',')[0] + '</em></span>' +
+      return '<li data-date="' + esc(r.date) + '" class="' + esc(r.status) + '">' +
+        '<span class="d">' + esc(r.date) + '<em>' + pretty(r.date).split(',')[0] + '</em></span>' +
         '<span class="n">' + num(r.r1) + '<span class="sep">/</span>' + num(r.r2) + '</span>' +
-        '<span class="badge ' + r.status + '">' + (live ? 'live' : 'draft') + '</span>' +
-        '<button class="ico" data-act="toggle" title="' + (live ? 'Move back to draft' : 'Publish') + '" aria-label="' + (live ? 'Unpublish' : 'Publish') + ' ' + r.date + '">' + (live ? '↓' : '✓') + '</button>' +
-        '<button class="ico edit" data-act="edit" title="Edit" aria-label="Edit ' + r.date + '">✎</button>' +
-        '<button class="ico del" data-act="del" title="Delete" aria-label="Delete ' + r.date + '">✕</button>' +
+        '<span class="badge ' + esc(r.status) + '">' + (live ? 'live' : 'draft') + '</span>' +
+        '<button class="ico" data-act="toggle" title="' + (live ? 'Move back to draft' : 'Publish') + '" aria-label="' + (live ? 'Unpublish' : 'Publish') + ' ' + esc(r.date) + '">' + (live ? '↓' : '✓') + '</button>' +
+        '<button class="ico edit" data-act="edit" title="Edit" aria-label="Edit ' + esc(r.date) + '">✎</button>' +
+        '<button class="ico del" data-act="del" title="Delete" aria-label="Delete ' + esc(r.date) + '">✕</button>' +
       '</li>';
     }).join('');
 

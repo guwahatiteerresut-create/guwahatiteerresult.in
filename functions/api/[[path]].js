@@ -515,6 +515,15 @@ export async function onRequest(context) {
     if (next.length > 128) return respond({ error: 'New password is too long.' }, 400);
     cfg.adminPasswordHash = await hashPassword(next);
     await env.GT_STORE.put(CONFIG_KEY, JSON.stringify(cfg));
+    // kill all sessions so the new password takes effect everywhere
+    try {
+      let cursor;
+      do {
+        const list = await env.GT_STORE.list({ prefix: 'session:', cursor });
+        for (const k of (list.keys || [])) await env.GT_STORE.delete(k.name);
+        cursor = list.list_complete ? undefined : list.cursor;
+      } while (cursor);
+    } catch {}
     return respond({ ok: true });
   }
   // GET /api/admin/export
@@ -540,6 +549,6 @@ export async function onRequest(context) {
   }
 
   return respond({ error: 'Unknown endpoint.' }, 404);
-  } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message ? e.message : e), stack: String(e && e.stack ? e.stack : "") }), { status: 500, headers: { "Content-Type": "application/json" } }); }
+  } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message ? e.message : e) }), { status: 500, headers: { "Content-Type": "application/json" } }); }
 }
 
