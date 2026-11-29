@@ -158,16 +158,6 @@ async function getConfig(env) {
 async function readStore(env) {
   const raw = await env.GT_STORE.get(STORE_KEY, 'json');
   if (raw) return hydrate(raw);
-  // seed from the published snapshot on first request
-  try {
-    const res = await fetch('https://guwahatiteerresult.in/data/results.json');
-    if (res.ok) {
-      const seed = await res.json();
-      const store = hydrate(seed);
-      await writeStore(env, store);
-      return store;
-    }
-  } catch {}
   return emptyStore();
 }
 async function writeStore(env, store) {
