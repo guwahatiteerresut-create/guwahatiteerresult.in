@@ -1,24 +1,13 @@
 {
-  "name": "guwahatiteerresult",
-  "version": "4.0.0",
+  "name": "guwahatiteerresult.in",
+  "version": "5.0.0",
+  "description": "Guwahati Teer result site — Cloudflare Pages + Pages Functions + KV",
   "private": true,
-  "description": "Guwahati Teer result site — Node server, JSON database in database/, draft/publish admin panel",
-  "main": "server.js",
-  "engines": {
-    "node": ">=18"
-  },
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "seed": "node scripts/seed-history.js",
-    "seed:year": "node scripts/seed-2026.js",
-    "seed:history": "node scripts/seed-history.js --keep",
-    "test": "node scripts/selftest.js"
+    "dev": "wrangler pages dev .",
+    "deploy": "wrangler pages deploy ."
   },
-  "keywords": [
-    "teer",
-    "guwahati",
-    "result"
-  ],
-  "license": "UNLICENSED"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }
