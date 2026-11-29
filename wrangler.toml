@@ -1,6 +1,0 @@
-name = "guwahatiteerresult"
-compatibility_date = "2024-11-01"
-
-[[kv_namespaces]]
-binding = "GT_STORE"
-id = "7b9bb5a7a32a4d4e88ec37cbab07b776"
