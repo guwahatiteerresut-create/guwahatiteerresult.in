@@ -391,12 +391,12 @@ export async function onRequest(context) {
   // GET /api/external-results — Shillong + Khanapara (live only, not stored, cached 5 min)
   if (path === '/api/external-results' && method === 'GET') {
     // check cache first
+    const today = istToday();
     try {
       const cached = await env.GT_STORE.get('external_results', 'json');
-      if (cached && cached.updated) {
-        const age = (Date.now() - new Date(cached.updated).getTime()) / 1000;
-        if (age < 300) return respond(cached); // 5 min cache
-      }
+      if (cached && cached.date === today) return respond(cached); // keep showing until new date
+      if (cached && cached.date > today) return respond(cached); // future cache, keep showing
+      // otherwise fetch fresh
     } catch {}
     try {
       const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 300 } });
@@ -411,22 +411,20 @@ export async function onRequest(context) {
       const srMatches = [...html.matchAll(/data-stg-cell='sr'>(\d{2})<\/td>/g)];
       const shillong = { fr: frMatches[0]?.[1] || null, sr: srMatches[0]?.[1] || null };
       const khanapara = { fr: frMatches[1]?.[1] || null, sr: srMatches[1]?.[1] || null };
-      const dateMatch = html.match(/Shillong Teer Result-[^<]*<span[^>]*>([\d.]+)<\/span>/);
-      const date = dateMatch ? dateMatch[1] : null;
-      const data = { date, shillong, khanapara, updated: istNow() };
-      try { await kvPut(env, 'external_results', JSON.stringify(data), { expirationTtl: 600 }); } catch {}
+      const dateMatch = html.match(/Shillong Teer Result-[^<]*<span[^>]*>([\\d.]+)<\/span>/);
+      const dateRaw = dateMatch ? dateMatch[1] : null;
+      // convert DD.MM.YYYY to ISO for comparison
+      let dateISO = today;
+      if (dateRaw && dateRaw.includes('.')) { const parts = dateRaw.split('.'); if (parts.length === 3) dateISO = parts[2] + '-' + parts[1] + '-' + parts[0]; }
+      const data = { date: dateISO, dateDisplay: dateRaw, shillong, khanapara, updated: istNow() };
+      // only update cache if we got real results
+      if (shillong.fr || shillong.sr || khanapara.fr || khanapara.sr) {
+        try { await kvPut(env, 'external_results', JSON.stringify(data)); } catch {}
+        return respond(data);
+      }
+      // no results yet (new day, before draw time) - return cached or empty
+      if (cached) return respond(cached);
       return respond(data);
-    } catch (e) {
-      const stale = await env.GT_STORE.get('external_results', 'json');
-      if (stale) return respond(stale);
-      return respond({ error: 'Could not fetch external results.' }, 502);
-    }
-  }
-  if (path === '/api/session' && method === 'GET') {
-    const authed = await isAuthed(request, env);
-    return respond({ auth: authed, user: authed ? (await getConfig(env)).adminUsername : null });
-  }
-
   // POST /api/login
   if (path === '/api/login' && method === 'POST') {
     const cfg = await getConfig(env);

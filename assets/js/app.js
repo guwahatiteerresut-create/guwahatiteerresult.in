@@ -506,9 +506,8 @@
   }
 
   function renderExternal() {
-    console.log('RE CALLED');
     var shFr = document.querySelector('[data-sh-fr]');
-    if (!shFr) { console.log('no shFr element'); return; }
+    if (!shFr) return;
     fetch('/api/external-results', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
@@ -516,14 +515,15 @@
           var el = document.querySelector(sel);
           if (!el) return;
           if (value) { el.textContent = value; el.classList.remove('pending'); }
-          else { el.textContent = '--'; el.classList.add('pending'); }
+          else if (!el.textContent || el.textContent === '--') { el.textContent = '--'; el.classList.add('pending'); }
         }
         paint('[data-sh-fr]', j.shillong && j.shillong.fr);
         paint('[data-sh-sr]', j.shillong && j.shillong.sr);
         paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
         paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
+        var dateEl = document.querySelector('[data-ext-date]'); if (dateEl && j.date) dateEl.textContent = j.date;
       })
-      .catch(function (e) { console.log('renderExternal error:', e && e.message); });
+      .catch(function () { /* keep previous values, don't clear */ });
   }
 
   function scheduleAutoRefresh() {
