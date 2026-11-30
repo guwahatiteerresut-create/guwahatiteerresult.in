@@ -506,8 +506,9 @@
   }
 
   function renderExternal() {
+    console.log('RE CALLED');
     var shFr = document.querySelector('[data-sh-fr]');
-    if (!shFr) return;
+    if (!shFr) { console.log('no shFr element'); return; }
     fetch('/api/external-results', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
@@ -522,7 +523,7 @@
         paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
         paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
       })
-      .catch(function () { /* leave dashes */ });
+      .catch(function (e) { console.log('renderExternal error:', e && e.message); });
   }
 
   function scheduleAutoRefresh() {
