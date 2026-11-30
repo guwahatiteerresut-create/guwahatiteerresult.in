@@ -178,7 +178,6 @@ async function kvPut(env, key, value, options = {}) {
 }
 
 async function writeStore(env, store) {
-  // safety: never overwrite a populated store with an empty one
   if (!store.results || store.results.length === 0) {
     try {
       const existing = await env.GT_STORE.get(STORE_KEY, 'json');
@@ -189,19 +188,30 @@ async function writeStore(env, store) {
       if (e && e.message && e.message.includes('Refusing')) throw e;
     }
   }
-  // backup previous store before overwriting (best-effort, keep last 5)
+  try {
+    const latest = await env.GT_STORE.get(STORE_KEY, 'json');
+    if (latest && Array.isArray(latest.results)) {
+      const localDates = new Set(store.results.map(function(r) { return r.date; }));
+      for (const r of latest.results) {
+        if (!localDates.has(r.date)) store.results.push(r);
+      }
+      const localSlugs = new Set(store.posts.map(function(p) { return p.slug; }));
+      for (const p of (Array.isArray(latest.posts) ? latest.posts : [])) {
+        if (!localSlugs.has(p.slug)) store.posts.push(p);
+      }
+    }
+  } catch (e) {}
   try {
     const prev = await env.GT_STORE.get(STORE_KEY, 'json');
     if (prev) {
       await kvPut(env, 'store:backup:' + Date.now(), JSON.stringify(prev), { expirationTtl: 30 * 86400 });
     }
-  } catch {}
-  store.results.sort((a, b) => (a.date < b.date ? 1 : -1));
+  } catch (e) {}
+  store.results.sort(function(a, b) { return a.date < b.date ? 1 : -1; });
   store.updated = istNow();
   await kvPut(env, STORE_KEY, JSON.stringify(store));
-  try { await kvPut(env, 'public_snapshot', JSON.stringify(publicSnapshot(store))); } catch {}
+  try { await kvPut(env, 'public_snapshot', JSON.stringify(publicSnapshot(store))); } catch (e) {}
 }
-
 async function commit(env, mutate) {
   const store = await readStore(env);
   try {
