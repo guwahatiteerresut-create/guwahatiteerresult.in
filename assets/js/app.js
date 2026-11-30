@@ -505,6 +505,26 @@
     return t.getTime() - now.getTime();
   }
 
+  function renderExternal() {
+    var shFr = document.querySelector('[data-sh-fr]');
+    if (!shFr) return;
+    fetch('/api/external-results', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        function paint(sel, value) {
+          var el = document.querySelector(sel);
+          if (!el) return;
+          if (value) { el.textContent = value; el.classList.remove('pending'); }
+          else { el.textContent = '--'; el.classList.add('pending'); }
+        }
+        paint('[data-sh-fr]', j.shillong && j.shillong.fr);
+        paint('[data-sh-sr]', j.shillong && j.shillong.sr);
+        paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
+        paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
+      })
+      .catch(function () { /* leave dashes */ });
+  }
+
   function scheduleAutoRefresh() {
     var delays = [msUntil(16, 1), msUntil(17, 1), msUntil(0, 0)];
     var next = Math.min.apply(null, delays);
@@ -540,6 +560,8 @@
       applySite(settings.site);
       applyPage(settings.pages);
       renderToday();
+      renderExternal();
+      setInterval(renderExternal, 5 * 60 * 1000); // auto-refresh every 5 min
       renderCommon();
       renderDirect();
       renderSplit();

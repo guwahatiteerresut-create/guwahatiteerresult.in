@@ -734,3 +734,11 @@ img { max-width: 100%; height: auto; }
   .ticker-text:nth-child(n+2) { display: none; }
   .live-dot { animation: none; }
 }
+
+/* other games (Shillong, Khanapara) */
+.other-games { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.other-game .result-table { width: 100%; }
+.other-game .head-green { font-size: .9rem; padding: 8px; }
+@media (max-width: 520px) { .other-games { grid-template-columns: 1fr; } }
+
+.muted { color: #6b7f94; } .small { font-size: .8rem; }

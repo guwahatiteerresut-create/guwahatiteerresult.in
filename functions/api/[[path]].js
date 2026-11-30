@@ -388,7 +388,40 @@ export async function onRequest(context) {
     const posts = [...store.posts].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
     return respond({ posts });
   }
-  // GET /api/session
+  // GET /api/external-results — Shillong + Khanapara (live only, not stored, cached 5 min)
+  if (path === '/api/external-results' && method === 'GET') {
+    // check cache first
+    try {
+      const cached = await env.GT_STORE.get('external_results', 'json');
+      if (cached && cached.updated) {
+        const age = (Date.now() - new Date(cached.updated).getTime()) / 1000;
+        if (age < 300) return respond(cached); // 5 min cache
+      }
+    } catch {}
+    try {
+      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 300 } });
+      if (!res.ok) {
+        // return stale cache if available
+        const stale = await env.GT_STORE.get('external_results', 'json');
+        if (stale) return respond(stale);
+        return respond({ error: 'Source unavailable.' }, 502);
+      }
+      const html = await res.text();
+      const frMatches = [...html.matchAll(/data-stg-cell='fr'>(\d{2})<\/td>/g)];
+      const srMatches = [...html.matchAll(/data-stg-cell='sr'>(\d{2})<\/td>/g)];
+      const shillong = { fr: frMatches[0]?.[1] || null, sr: srMatches[0]?.[1] || null };
+      const khanapara = { fr: frMatches[1]?.[1] || null, sr: srMatches[1]?.[1] || null };
+      const dateMatch = html.match(/Shillong Teer Result-[^<]*<span[^>]*>([\d.]+)<\/span>/);
+      const date = dateMatch ? dateMatch[1] : null;
+      const data = { date, shillong, khanapara, updated: istNow() };
+      try { await kvPut(env, 'external_results', JSON.stringify(data), { expirationTtl: 600 }); } catch {}
+      return respond(data);
+    } catch (e) {
+      const stale = await env.GT_STORE.get('external_results', 'json');
+      if (stale) return respond(stale);
+      return respond({ error: 'Could not fetch external results.' }, 502);
+    }
+  }
   if (path === '/api/session' && method === 'GET') {
     const authed = await isAuthed(request, env);
     return respond({ auth: authed, user: authed ? (await getConfig(env)).adminUsername : null });
