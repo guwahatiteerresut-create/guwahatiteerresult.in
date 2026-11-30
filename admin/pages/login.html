@@ -7,40 +7,40 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Sign in — Teer Admin</title>
 <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/admin/assets/css/admin.css?v=7">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/assets/css/admin.css?v=10">
 </head>
 <body class="login-page">
 
-<div class="wrap login-card">
-  <div class="login-head">
+<div class="login-wrap">
+  <div class="login-brand">
     <div class="mark">GT</div>
     <h1>Teer Admin</h1>
     <p>Guwahati Teer result control room</p>
   </div>
 
-  <div class="card">
-    <div class="card-body">
-      <form class="form" id="login-form" novalidate>
-        <label class="field">
-          <span>Username</span>
-          <input type="text" name="username" autocomplete="username" placeholder="admin" required autofocus>
-        </label>
-        <label class="field">
-          <span>Password</span>
-          <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
-        </label>
-        <button class="btn" type="submit" id="signin-btn">Sign in</button>
-        <p class="log" id="log"></p>
-      </form>
-    </div>
+  <div class="login-card">
+    <form class="form" id="login-form" novalidate autocomplete="off">
+      <label class="field">
+        <span>Username</span>
+        <input type="text" name="username" autocomplete="username" placeholder="Enter username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" name="password" autocomplete="current-password" placeholder="Enter password" required>
+      </label>
+      <button class="btn btn-primary" type="submit" id="signin-btn">Sign in</button>
+      <p class="log" id="log"></p>
+    </form>
   </div>
 
-  <p class="muted small" style="text-align:center;margin-top:14px">
-    Credentials live in <span class="mono">config.json</span><br>
-    <a href="/">← back to the public site</a>
+  <p class="login-foot">
+    <a href="/">Open public site</a>
   </p>
 </div>
 
-<script src="/admin/assets/js/login.js?v=7"></script>
+<script src="/admin/assets/js/login.js?v=10"></script>
 </body>
 </html>
