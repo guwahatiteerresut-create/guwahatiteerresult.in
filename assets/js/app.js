@@ -521,7 +521,8 @@
         paint('[data-sh-sr]', j.shillong && j.shillong.sr);
         paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
         paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
-        var dateEl = document.querySelector('[data-ext-date]'); if (dateEl && (j.dateDisplay || j.date)) dateEl.textContent = j.dateDisplay || j.date;
+        var shDateEl = document.querySelector('[data-sh-date]'); if (shDateEl && j.dateDisplay) shDateEl.textContent = j.dateDisplay;
+        var kpDateEl = document.querySelector('[data-kp-date]'); if (kpDateEl && j.dateDisplay) kpDateEl.textContent = j.dateDisplay;
       })
       .catch(function () { /* keep previous values, don't clear */ });
   }
