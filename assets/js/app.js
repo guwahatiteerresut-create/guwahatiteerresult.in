@@ -521,8 +521,8 @@
         paint('[data-sh-sr]', j.shillong && j.shillong.sr);
         paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
         paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
-        var shDateEl = document.querySelector('[data-sh-date]'); if (shDateEl && j.dateDisplay) shDateEl.textContent = j.dateDisplay;
-        var kpDateEl = document.querySelector('[data-kp-date]'); if (kpDateEl && j.dateDisplay) kpDateEl.textContent = j.dateDisplay;
+        var shDateEl = document.querySelector('[data-sh-date]'); if (shDateEl) shDateEl.textContent = (j.dateDisplay || j.date || '--');
+        var kpDateEl = document.querySelector('[data-kp-date]'); if (kpDateEl) kpDateEl.textContent = (j.dateDisplay || j.date || '--');
       })
       .catch(function () { /* keep previous values, don't clear */ });
   }
