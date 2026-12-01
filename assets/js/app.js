@@ -521,7 +521,7 @@
         paint('[data-sh-sr]', j.shillong && j.shillong.sr);
         paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
         paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
-        var dateEl = document.querySelector('[data-ext-date]'); if (dateEl && j.date) dateEl.textContent = j.date;
+        var dateEl = document.querySelector('[data-ext-date]'); if (dateEl && (j.dateDisplay || j.date)) dateEl.textContent = j.dateDisplay || j.date;
       })
       .catch(function () { /* keep previous values, don't clear */ });
   }

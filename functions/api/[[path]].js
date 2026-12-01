@@ -388,50 +388,44 @@ export async function onRequest(context) {
     const posts = [...store.posts].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
     return respond({ posts });
   }
-  // GET /api/external-results — Shillong + Khanapara (live only, not stored, cached 5 min)
+  // GET /api/external-results — Shillong + Khanapara (live only, not stored)
   if (path === '/api/external-results' && method === 'GET') {
     const today = istToday();
     let cached = null;
     try { cached = await env.GT_STORE.get('external_results', 'json'); } catch (e) {}
-    if (cached && cached.date === today) return respond(cached); // keep showing until new date
-    if (cached && cached.date > today) return respond(cached); // future cache
-    // otherwise fetch fresh
     try {
-      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 300 } });
+      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 120 } });
       if (!res.ok) {
-        // return stale cache if available
-        const stale = await env.GT_STORE.get('external_results', 'json');
-        if (stale) return respond(stale);
-        return respond({ error: 'Source unavailable.' }, 502);
+        if (cached && cached.date === today) return respond(cached);
+        return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
       }
       const html = await res.text();
       const frMatches = [...html.matchAll(/data-stg-cell='fr'>(\d{2})<\/td>/g)];
       const srMatches = [...html.matchAll(/data-stg-cell='sr'>(\d{2})<\/td>/g)];
-      const shillong = { fr: frMatches[0]?.[1] || null, sr: srMatches[0]?.[1] || null };
-      const khanapara = { fr: frMatches[1]?.[1] || null, sr: srMatches[1]?.[1] || null };
       const dateMatch = html.match(/Shillong Teer Result[^]*?(\d{2}\.\d{2}\.\d{4})/);
       const dateRaw = dateMatch ? dateMatch[1] : null;
       let dateISO = today;
       if (dateRaw && dateRaw.includes('.')) { const parts = dateRaw.split('.'); if (parts.length === 3) dateISO = parts[2] + '-' + parts[1] + '-' + parts[0]; }
+      const shillong = { fr: frMatches[0]?.[1] || null, sr: srMatches[0]?.[1] || null };
+      const khanapara = { fr: frMatches[1]?.[1] || null, sr: srMatches[1]?.[1] || null };
       const hasResults = shillong.fr || shillong.sr || khanapara.fr || khanapara.sr;
+      // check if results actually changed from cached
+      const resultsChanged = !cached || cached.shillong?.fr !== shillong.fr || cached.shillong?.sr !== shillong.sr || cached.khanapara?.fr !== khanapara.fr || cached.khanapara?.sr !== khanapara.sr;
       const data = { date: dateISO, dateDisplay: dateRaw, shillong, khanapara, updated: istNow() };
-      if (dateISO === today && hasResults) {
+      if (dateISO === today && hasResults && resultsChanged) {
+        // new results appeared — cache and return
         try { await kvPut(env, 'external_results', JSON.stringify(data)); } catch (e) {}
         return respond(data);
       }
-      if (cached && cached.date === today) return respond(cached);
+      // source hasn't updated yet (same results as before, or old date)
+      if (cached && cached.date === today) return respond(cached); // keep showing today's
       return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
     } catch (e) {
       if (cached && cached.date === today) return respond(cached);
       return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
     }
   }
-  if (path === '/api/session' && method === 'GET') {
-    const authed = await isAuthed(request, env);
-    return respond({ auth: authed, user: authed ? (await getConfig(env)).adminUsername : null });
-  }
 
-  // POST /api/login
   if (path === '/api/login' && method === 'POST') {
     const cfg = await getConfig(env);
     const locked = await loginLocked(env, ip);
