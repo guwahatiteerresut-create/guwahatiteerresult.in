@@ -505,7 +505,7 @@
     return t.getTime() - now.getTime();
   }
 
-  function renderExternal() {
+  function renderExternal() { console.log('RE2 called');
     var shFr = document.querySelector('[data-sh-fr]');
     if (!shFr) return;
     fetch('/api/external-results', { cache: 'no-store' })
