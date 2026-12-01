@@ -33,8 +33,38 @@ export async function onRequest(context) {
       return new Response(body, { status: r2.status, headers: r2.headers });
     }
   }
-  const body = await res.arrayBuffer();
+  let html = await res.text();
   const headers = new Headers(res.headers);
   if (assetPath.endsWith('.html') && !headers.has('content-type')) headers.set('Content-Type', 'text/html; charset=utf-8');
-  return new Response(body, { status: res.status, headers });
+
+  // Inject latest results into home page for AI crawlers and SEO
+  if (path === '/' || path === '/index.html' || path === '/index') {
+    try {
+      const store = await env.GT_STORE.get('store', 'json');
+      if (store && store.results && store.results.length > 0) {
+        const latest = store.results[0]; // sorted desc
+        const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+        const todayResult = store.results.find(r => r.date === today && r.status === 'live');
+        const resultText = todayResult
+          ? `Today's Guwahati Teer Result (${todayResult.date}): First Round (F/R) = ${todayResult.r1 || '--'}, Second Round (S/R) = ${todayResult.r2 || '--'}.`
+          : `Latest Guwahati Teer Result: ${latest.date} — First Round (F/R) = ${latest.r1 || '--'}, Second Round (S/R) = ${latest.r2 || '--'}.`;
+        // inject JSON-LD with latest result (readable by crawlers)
+        const jsonld = `<script type="application/ld+json">${JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebPage",
+          "name": "Guwahati Teer Result Today",
+          "description": resultText,
+          "url": "https://guwahatiteerresult.in/",
+          "dateModified": today,
+          "about": { "@type": "Thing", "name": "Guwahati Teer Result", "description": resultText }
+        })}</script>\n`;
+        html = html.replace('</head>', jsonld + '</head>');
+        // inject visible text result for AI crawlers (not hidden, no cloaking)
+        const visibleText = `\n<p class="crawler-result" style="font-size:.85rem;color:var(--muted);margin:8px 0;">${resultText}</p>\n`;
+        html = html.replace('<h1 data-page-h1>', visibleText + '<h1 data-page-h1>');
+      }
+    } catch (e) {}
+  }
+
+  return new Response(html, { status: res.status, headers });
 }

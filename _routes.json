@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/", "/api/*", "/admin/*"],
+  "exclude": ["/assets/*", "/data/*", "/*.html", "/*.xml", "/*.txt", "/*.svg", "/*.css", "/*.js", "/*.json"]
+}
