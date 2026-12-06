@@ -48,6 +48,33 @@
 .post-body a { color: var(--blue); }
 .post-body strong { font-weight: 700; }
 
+/* tables inside posts */
+.table-wrap { overflow-x: auto; margin: 0 0 14px; -webkit-overflow-scrolling: touch; }
+
+.post-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .93rem;
+  min-width: 260px;
+}
+
+.post-table th,
+.post-table td {
+  border: 1px solid var(--blue-line);
+  padding: 7px 10px;
+  text-align: left;
+  line-height: 1.5;
+}
+
+.post-table thead th {
+  background: var(--blue-soft);
+  color: var(--blue-deep);
+  font-weight: 700;
+  font-family: var(--head, inherit);
+}
+
+.post-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--blue-soft) 40%, #fff); }
+
 .post-meta { margin: 0 0 14px; }
 
 @media (max-width: 520px) {
