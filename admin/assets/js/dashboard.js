@@ -133,10 +133,21 @@
 
     $('list').innerHTML = shown.map(function (r) {
       var live = r.status === 'live';
+      var now = Date.now();
+      var relMs = function (key) {
+        var t = key === 'r1' ? (r.rel1 || '16:00') : (r.rel2 || '17:00');
+        var ms = Date.parse(r.date + 'T' + t + ':00+05:30');
+        return isFinite(ms) ? ms : 0;
+      };
+      var sched = [];
+      if (r.r1 && now < relMs('r1')) sched.push('F/R ' + (r.rel1 || '16:00'));
+      if (r.r2 && now < relMs('r2')) sched.push('S/R ' + (r.rel2 || '17:00'));
+      var schedBadge = sched.length ? '<span class="badge sched" title="Stored, hidden on the site until the draw time">⏱ ' + esc(sched.join(' · ')) + '</span>' : '';
       return '<li data-date="' + esc(r.date) + '" class="' + esc(r.status) + '">' +
         '<span class="d">' + esc(r.date) + '<em>' + pretty(r.date).split(',')[0] + '</em></span>' +
         '<span class="n">' + num(r.r1) + '<span class="sep">/</span>' + num(r.r2) + '</span>' +
         '<span class="badge ' + esc(r.status) + '">' + (live ? 'live' : 'draft') + '</span>' +
+        schedBadge +
         '<button class="ico" data-act="toggle" title="' + (live ? 'Move back to draft' : 'Publish') + '" aria-label="' + (live ? 'Unpublish' : 'Publish') + ' ' + esc(r.date) + '">' + (live ? '↓' : '✓') + '</button>' +
         '<button class="ico edit" data-act="edit" title="Edit" aria-label="Edit ' + esc(r.date) + '">✎</button>' +
         '<button class="ico del" data-act="del" title="Delete" aria-label="Delete ' + esc(r.date) + '">✕</button>' +

@@ -94,18 +94,30 @@ export async function onRequest(context) {
   if (res.status === 200 && (path === '/' || path === '/index')) {
     try {
       const store = await loadStore(env);
-      const rows = latestRows(store, 5);
-      if (rows.length) {
+      const now = Date.now();
+      const relVisible = (row, key) => {
+        const raw = String(row[key === 'r1' ? 'rel1' : 'rel2'] || '');
+        const hhmm = /^([01]\d|2[0-3]):([0-5]\d)$/.test(raw) ? raw : (key === 'r1' ? '16:00' : '17:00');
+        const ms = Date.parse(row.date + 'T' + hhmm + ':00+05:30');
+        return !Number.isFinite(ms) || now >= ms;
+      };
+      const rows = latestRows(store, 5).map(r => ({
+        date: r.date,
+        r1: relVisible(r, 'r1') ? (r.r1 || null) : null,
+        r2: relVisible(r, 'r2') ? (r.r2 || null) : null,
+      }));
+      const rowsAny = rows.filter(r => r.r1 || r.r2);
+      if (rowsAny.length) {
         const today = istDate();
-        const todayRow = rows.find(r => r.date === today && r.status !== 'draft');
-        const main = todayRow || rows[0];
+        const todayRow = rowsAny.find(r => r.date === today);
+        const main = todayRow || rowsAny[0];
         const label = todayRow ? 'Guwahati Teer Result Today' : 'Latest Guwahati Teer Result';
 
         const answer =
           `<strong>${label} (${dmy(main.date)}):</strong> ` +
           `First Round (F/R) = ${main.r1 || '--'}, Second Round (S/R) = ${main.r2 || '--'}.`;
 
-        const recent = rows
+        const recent = rowsAny
           .map(r => `${dmy(r.date)}: F/R ${r.r1 || '--'} / S/R ${r.r2 || '--'}`)
           .join(' | ');
 

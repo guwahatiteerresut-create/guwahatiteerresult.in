@@ -275,6 +275,7 @@ input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webk
 }
 .badge.live { background: rgba(88, 166, 255, .14); color: #7cc0ff; border-color: rgba(88, 166, 255, .4); }
 .badge.draft { background: rgba(250, 204, 21, .12); color: #f7d154; border-color: rgba(250, 204, 21, .38); }
+.badge.sched { background: rgba(126, 231, 135, .12); color: #7ee787; border-color: rgba(126, 231, 135, .38); }
 
 .card-h .badge { margin-left: auto; }
 

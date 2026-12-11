@@ -108,6 +108,39 @@ function validDate(s) {
 function istNow() { return new Date(Date.now() + 19800000).toISOString(); }
 function istToday() { return new Date(Date.now() + 19800000).toISOString().slice(0, 10); }
 
+/* ---------- release scheduling: a round is stored now, shown only after its draw time ---------- */
+
+const DEFAULT_RELEASE = { r1: '16:00', r2: '17:00' };
+
+function normRelease(v) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(v || '').trim());
+  return m ? m[1] + ':' + m[2] : null;
+}
+
+function releaseMs(date, key, row) {
+  const hhmm = normRelease(row && row[key === 'r1' ? 'rel1' : 'rel2']) || DEFAULT_RELEASE[key];
+  const ms = Date.parse(String(date) + 'T' + hhmm + ':00+05:30');
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function roundReleasedAt(row, key, now) {
+  return now >= releaseMs(row.date, key, row);
+}
+
+function maskRow(row, now) {
+  const ok1 = roundReleasedAt(row, 'r1', now);
+  const ok2 = roundReleasedAt(row, 'r2', now);
+  return {
+    date: row.date,
+    r1: ok1 ? row.r1 : null,
+    r2: ok2 ? row.r2 : null,
+    status: row.status,
+    rel1: row.rel1 || DEFAULT_RELEASE.r1,
+    rel2: row.rel2 || DEFAULT_RELEASE.r2,
+    pending: { r1: !ok1 && row.r1 !== null, r2: !ok2 && row.r2 !== null },
+  };
+}
+
 function normaliseSettings(raw) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const out = { fr: DEFAULT_SETTINGS.fr, sr: DEFAULT_SETTINGS.sr, theme: { ...DEFAULT_THEME }, site: { ...DEFAULT_SITE }, pages: structuredClone(DEFAULT_PAGES) };
@@ -131,7 +164,7 @@ function hydrate(parsed) {
   const store = { updated: parsed?.updated || null, settings: normaliseSettings(parsed?.settings), results: [], posts: [] };
   for (const r of rows) {
     if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) continue;
-    store.results.push({ date: r.date, r1: /^\d{2}$/.test(String(r.r1)) ? String(r.r1) : null, r2: /^\d{2}$/.test(String(r.r2)) ? String(r.r2) : null, status: STATUSES.has(r.status) ? r.status : 'live' });
+    store.results.push({ date: r.date, r1: /^\d{2}$/.test(String(r.r1)) ? String(r.r1) : null, r2: /^\d{2}$/.test(String(r.r2)) ? String(r.r2) : null, rel1: normRelease(r.rel1), rel2: normRelease(r.rel2), status: STATUSES.has(r.status) ? r.status : 'live' });
   }
   for (const p of (Array.isArray(parsed?.posts) ? parsed.posts : [])) { const hp = hydratePost(p); if (hp) store.posts.push(hp); }
   return store;
@@ -139,7 +172,10 @@ function hydrate(parsed) {
 function emptyStore() { return { updated: null, settings: structuredClone(DEFAULT_SETTINGS), results: [], posts: [] }; }
 
 function liveRows(store) { return store.results.filter(r => r.status === 'live'); }
-function publicSnapshot(store) { return { updated: store.updated, settings: store.settings, results: liveRows(store) }; }
+function publicSnapshot(store) {
+  const now = Date.now();
+  return { updated: store.updated, settings: store.settings, results: liveRows(store).map(r => maskRow(r, now)) };
+}
 
 /* ---------- KV store access ---------- */
 
@@ -327,11 +363,13 @@ function mergeSettings(body, current) {
   return next;
 }
 
-function upsertRow(store, date, r1, r2, status) {
+function upsertRow(store, date, r1, r2, status, rel) {
   let row = store.results.find(r => r.date === date);
-  if (!row) { row = { date, r1: null, r2: null, status: 'draft' }; store.results.push(row); }
+  if (!row) { row = { date, r1: null, r2: null, rel1: null, rel2: null, status: 'draft' }; store.results.push(row); }
   if (r1 !== null) row.r1 = r1;
   if (r2 !== null) row.r2 = r2;
+  if (rel && normRelease(rel.r1)) row.rel1 = normRelease(rel.r1);
+  if (rel && normRelease(rel.r2)) row.rel2 = normRelease(rel.r2);
   if (STATUSES.has(status)) row.status = status;
   return row;
 }
@@ -469,7 +507,7 @@ export async function onRequest(context) {
     if (r1 === null && r2 === null) return respond({ error: 'Enter at least one round.' }, 400);
     let row;
     try {
-      row = await commit(env, async (store) => upsertRow(store, date, r1, r2, body.status));
+      row = await commit(env, async (store) => upsertRow(store, date, r1, r2, body.status, { r1: body.rel1, r2: body.rel2 }));
     } catch (e) { return respond({ error: e.message }, 400); }
     const fresh = await readStore(env);
     return respond({ ok: true, row, updated: fresh.updated });
