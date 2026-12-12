@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Guwahati Teer Result">
+  <title>Guwahati Teer Result</title>
+  <defs>
+    <linearGradient id="mGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffeeba"/>
+      <stop offset=".45" stop-color="#d99f2b"/>
+      <stop offset="1" stop-color="#8f6218"/>
+    </linearGradient>
+    <linearGradient id="mSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3c58"/>
+      <stop offset=".55" stop-color="#b06044"/>
+      <stop offset="1" stop-color="#f3b070"/>
+    </linearGradient>
+    <clipPath id="mDisc"><circle cx="32" cy="32" r="26"/></clipPath>
+  </defs>
+
+  <circle cx="32" cy="32" r="32" fill="#05080c"/>
+  <circle cx="32" cy="32" r="27" fill="#05080c"/>
+  <g clip-path="url(#mDisc)">
+    <rect x="6" y="6" width="52" height="52" fill="url(#mSky)"/>
+    <path d="M6 30 L16 26 L26 30 L38 25 L48 30 L58 26 L58 40 L6 40 Z" fill="#0e1825"/>
+    <rect x="6" y="38" width="52" height="20" fill="#14202c"/>
+    <circle cx="32" cy="34" r="13" fill="#c8102e"/>
+    <circle cx="32" cy="34" r="9" fill="#f8fafc"/>
+    <circle cx="32" cy="34" r="5.2" fill="#c8102e"/>
+    <circle cx="32" cy="34" r="2.2" fill="#f8fafc"/>
+    <path d="M18 44 L48 24" stroke="url(#mGold)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M44 20 L52 24 L46 29 Z" fill="url(#mGold)"/>
+  </g>
+  <circle cx="32" cy="32" r="28.5" fill="none" stroke="url(#mGold)" stroke-width="4.5"/>
+  <path d="M12 12 A 26 26 0 0 1 32 5" fill="none" stroke="#e01f34" stroke-width="4" stroke-linecap="round"/>
+  <path d="M52 52 A 26 26 0 0 1 32 59" fill="none" stroke="#e01f34" stroke-width="4" stroke-linecap="round"/>
+</svg>
