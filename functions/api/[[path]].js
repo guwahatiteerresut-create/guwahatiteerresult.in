@@ -428,20 +428,21 @@ export async function onRequest(context) {
   }
   // GET /api/external-results — Shillong only (live display, never in history)
   //
-  // A number is published only when all of these hold:
-  //   1. the Shillong table on the source carries TODAY's date (that page re-stamps its
-  //      heading at midnight but can leave yesterday's numbers in the cells — stale leak)
-  //   2. the cell holds exactly two digits ("Off" or a spinner means no result yet)
-  //   3. that round's scheduled time has passed
+  // Source: shillong-teer-ground.com. It publishes a dated "Shillong Teer Result Today"
+  // box plus a dated history table. A number is published only when all of these hold:
+  //   1. the row or box carries TODAY's date (the box heading rolls at midnight even
+  //      when the numbers have not — that is how a stale number used to leak through)
+  //   2. the cell holds exactly two digits ("xx" / "OFF" means not out yet)
+  //   3. that round's scheduled time has passed — F/R 15:30, S/R 16:20 IST
   //   4. F/R appears before S/R; a second round never shows without a first
+  // When the history table already has today's row, that row wins over the box.
   // Anything else returns null and the page prints XX. The KV cache is same-day only and
-  // is written exclusively from values that already cleared every gate. A neighbour
-  // market's numbers are never borrowed — a wrong number is worse than a blank one.
+  // is written exclusively from values that already cleared every gate.
   if (path === '/api/external-results' && method === 'GET') {
     const today = istToday();
     const istClock = istNow();
     const nowMin = Number(istClock.slice(11, 13)) * 60 + Number(istClock.slice(14, 16));
-    const ROUNDS = { fr: 15 * 60 + 15, sr: 16 * 60 + 15 };
+    const ROUNDS = { fr: 15 * 60 + 30, sr: 16 * 60 + 20 };
     const display = today.split('-').reverse().join('.');
     const blank = () => ({ date: today, dateDisplay: display, shillong: { fr: null, sr: null }, source: null, updated: istClock });
     let cached = null, override = null;
@@ -453,41 +454,58 @@ export async function onRequest(context) {
 
     let data;
     try {
-      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 60 } });
+      const res = await fetch('https://shillong-teer-ground.com/', { cf: { cacheTtl: 60 } });
       if (!res.ok) throw new Error('source ' + res.status);
       const html = await res.text();
 
-      // isolate the Shillong table; a number can never be read out of a neighbour's row
-      function marketBlock(key) {
-        const at = html.indexOf('data-stg-market="' + key + '"');
+      const strip = s => String(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ')
+        .replace(/^[>\s]+/, '').replace(/\s+/g, ' ').trim();
+      const two = v => (/^\d{2}$/.test(v || '') ? v : null);
+      const isoFrom = (d, m, y) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+
+      // the Shillong box: heading, date in brackets, then a two-row table
+      function liveBox() {
+        const marker = html.match(/<strong>\s*SHILLONG TEER RESULT TODAY\s*<\/strong>/i);
+        if (!marker) return null;
+        const seg = html.slice(marker.index, marker.index + 3000);
+        const dm = seg.match(/\((\d{1,2})-(\d{1,2})-(\d{4})\)/);
+        if (!dm) return null;
+        const cells = (seg.split(/<tr/i)[2] || '').split(/<\/td>/i).map(strip);
+        return { date: isoFrom(dm[1], dm[2], dm[3]), fr: two(cells[0]), sr: two(cells[1]) };
+      }
+
+      // the dated history table, anchored so a neighbour market's rows never bleed in
+      function historyRow() {
+        let at = html.indexOf('id="shillong-result-table"');
+        if (at < 0) at = html.indexOf("id='shillong-result-table'");
         if (at < 0) return null;
         const end = html.indexOf('</table>', at);
-        return end < 0 ? null : html.slice(at, end);
-      }
-      function cell(block, which) {
-        if (!block) return null;
-        const m = block.match(new RegExp('data-stg-cell=[\'"]' + which + '[\'"]>\\s*(\\d{2})[^0-9]'));
-        return m ? m[1] : null;
-      }
-      function marketDate(block) {
-        if (!block) return null;
-        const m = block.match(/stg-date-val">\s*(\d{2})\.(\d{2})\.(\d{4})/);
-        return m ? m[3] + '-' + m[2] + '-' + m[1] : null;
+        const seg = end < 0 ? html.slice(at) : html.slice(at, end);
+        const re = /<td[^>]*>\s*(\d{1,2})-(\d{1,2})-(\d{4})\s*<\/td>\s*<td[^>]*>([^<]*)<\/td>\s*<td[^>]*>([^<]*)<\/td>/g;
+        let m;
+        while ((m = re.exec(seg))) {
+          if (isoFrom(m[1], m[2], m[3]) === today) {
+            return { fr: two(strip(m[4])), sr: two(strip(m[5])) };
+          }
+        }
+        return null;
       }
 
-      const block = marketBlock('shillong');
-      const sameDay = marketDate(block) === today;
-      const out = { fr: null, sr: null };
-      if (sameDay) {
-        const raw = { fr: cell(block, 'fr'), sr: cell(block, 'sr') };
-        if (raw.fr && nowMin >= ROUNDS.fr) out.fr = raw.fr;
-        if (raw.sr && nowMin >= ROUNDS.sr && out.fr) out.sr = raw.sr;
+      const hist = historyRow();
+      const box = liveBox();
+      let fr = null, sr = null;
+      if (hist) {
+        fr = hist.fr; sr = hist.sr;
+      } else if (box && box.date === today) {
+        fr = box.fr; sr = box.sr;
       }
+      if (!fr || nowMin < ROUNDS.fr) fr = null;
+      if (!sr || nowMin < ROUNDS.sr || !fr) sr = null;
 
-      if (!out.fr) {
+      if (!fr) {
         data = cached || blank();
       } else {
-        data = { date: today, dateDisplay: display, shillong: out, source: 'shillongteergrounds.in', updated: istClock };
+        data = { date: today, dateDisplay: display, shillong: { fr, sr }, source: 'shillong-teer-ground.com', updated: istClock };
         const same = cached
           && JSON.stringify(cached.shillong) === JSON.stringify(data.shillong);
         if (!same) { try { await kvPut(env, 'external_results_v2', JSON.stringify(data)); } catch (e) {} }
