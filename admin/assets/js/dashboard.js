@@ -81,6 +81,7 @@
       if (!s.auth) { location.replace('/admin/login'); return; }
       load();
       loadSettings();
+      loadExternal();
     })
     .catch(function () { log('Server not reachable. Start it with "npm start".', 'err'); });
 
@@ -348,6 +349,49 @@
         $('time-log').textContent = 'Saved — first round ' + fmt(settings.fr) + ', second ' + fmt(settings.sr) + '.';
       })
       .catch(function (err) { $('time-log').textContent = err.message; })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  /* ---------- Shillong (display only) ---------- */
+
+  function loadExternal() {
+    api('/api/external-results')
+      .then(function (j) {
+        $('ext-sh-fr').value = (j.shillong && j.shillong.fr) || '';
+        $('ext-sh-sr').value = (j.shillong && j.shillong.sr) || '';
+        var st = $('ext-state');
+        if (st) st.textContent = j.source === 'admin' ? 'pinned by admin' : 'live feed';
+      })
+      .catch(function () {});
+  }
+
+  function extPayload() {
+    return {
+      date: istToday(),
+      shillong: { fr: $('ext-sh-fr').value.trim(), sr: $('ext-sh-sr').value.trim() }
+    };
+  }
+
+  $('ext-save').addEventListener('click', function () {
+    var btn = this;
+    var p = extPayload();
+    btn.disabled = true;
+    post('/api/external-override', p)
+      .then(function () { $('ext-log').textContent = 'Pinned for today. These numbers show on the home page until midnight.'; loadExternal(); })
+      .catch(function (err) { $('ext-log').textContent = err.message; })
+      .finally(function () { btn.disabled = false; });
+  });
+
+  $('ext-clear').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    post('/api/external-override', { date: istToday(), shillong: {} })
+      .then(function () {
+        $('ext-log').textContent = 'Pin cleared. The live feed decides again; missing rounds show XX.';
+        ['ext-sh-fr', 'ext-sh-sr'].forEach(function (id) { $(id).value = ''; });
+        loadExternal();
+      })
+      .catch(function (err) { $('ext-log').textContent = err.message; })
       .finally(function () { btn.disabled = false; });
   });
 

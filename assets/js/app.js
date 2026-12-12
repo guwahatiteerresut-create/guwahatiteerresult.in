@@ -1,5 +1,5 @@
 /* language: JavaScript, file: assets/js/app.js
-   Guwahati Teer Result — public rendering.
+   Dispur Teer Result — public rendering.
    Source of numbers: GET api/results (Node server), data/results.json as static fallback.
    Nothing here invents a result; charts are frequency counts of stored draws. */
 
@@ -256,7 +256,7 @@
     setAll('[data-updated]', niceDate(today) + ' · ' + DOW[now.getUTCDay()]);
     setAll('[data-year]', String(now.getUTCFullYear()));
 
-    document.title = 'Guwahati Teer Result Today ' + dotted(today) +
+    document.title = 'Dispur Teer Result Today ' + dotted(today) +
       ' | Teer Common Number | Previous Result List';
   }
 
@@ -420,7 +420,7 @@
 
   function wireShare() {
     var url = location.origin + location.pathname;
-    var text = 'Guwahati Teer Result today — ' + dotted(keyOf(wall()));
+    var text = 'Dispur Teer Result today — ' + dotted(keyOf(wall()));
 
     document.querySelectorAll('[data-share]').forEach(function (a) {
       a.addEventListener('click', function (e) {
@@ -511,20 +511,21 @@
     fetch('/api/external-results', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (j) {
-        function paint(sel, value) {
+        var p = j.pending || {};
+        // XX is the honest default: no number is printed until that round is actually out.
+        function paint(sel, value, pending) {
           var el = document.querySelector(sel);
           if (!el) return;
-          if (value) { el.textContent = value; el.classList.remove('pending'); }
-          else if (!el.textContent || el.textContent === '--') { el.textContent = '--'; el.classList.add('pending'); }
+          if (value && !pending) { el.textContent = value; el.classList.remove('pending'); }
+          else { el.textContent = 'XX'; el.classList.add('pending'); }
         }
-        paint('[data-sh-fr]', j.shillong && j.shillong.fr);
-        paint('[data-sh-sr]', j.shillong && j.shillong.sr);
-        paint('[data-kp-fr]', j.khanapara && j.khanapara.fr);
-        paint('[data-kp-sr]', j.khanapara && j.khanapara.sr);
-        var shDateEl = document.querySelector('[data-sh-date]'); if (shDateEl) shDateEl.textContent = (j.dateDisplay || j.date || '--');
-        var kpDateEl = document.querySelector('[data-kp-date]'); if (kpDateEl) kpDateEl.textContent = (j.dateDisplay || j.date || '--');
+        paint('[data-sh-fr]', j.shillong && j.shillong.fr, p.shillong && p.shillong.fr);
+        paint('[data-sh-sr]', j.shillong && j.shillong.sr, p.shillong && p.shillong.sr);
+        var d = j.dateDisplay || j.date || '';
+        var shDateEl = document.querySelector('[data-sh-date]'); if (shDateEl) shDateEl.textContent = d || '--';
+        var extDateEl = document.querySelector('[data-ext-date]'); if (extDateEl) extDateEl.textContent = d || '--';
       })
-      .catch(function () { /* keep previous values, don't clear */ });
+      .catch(function () { /* leave XX in place rather than showing a stale number */ });
   }
 
   function scheduleAutoRefresh() {

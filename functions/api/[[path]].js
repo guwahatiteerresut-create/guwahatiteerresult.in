@@ -14,8 +14,8 @@ const STATUSES = new Set(['draft', 'live']);
 
 const DEFAULT_THEME = { brand: '#00695c', deep: '#004d40', mid: '#00897b', soft: '#e0f2f1', line: '#b2dfdb' };
 const DEFAULT_SITE = {
-  name: 'Guwahati Teer Result', brandName: 'GuwahatiTeerResult', domain: 'guwahatiteerresult.in',
-  ticker1: 'Guwahati Teer Result: numbers posted the minute each round closes',
+  name: 'Dispur Teer Result', brandName: 'DispurTeerResult', domain: 'guwahatiteerresult.in',
+  ticker1: 'Dispur Teer Result: numbers posted the minute each round closes',
   ticker2: 'First round 4:00 PM • Second round 5:00 PM • no draw on Sunday',
   ticker3: 'Common number, house-ending and previous result list updated daily',
   notice: 'Results are logged after each round closes. No draw on Sunday.',
@@ -23,13 +23,13 @@ const DEFAULT_SITE = {
   phone: '', email: '', whatsapp: '', telegram: ''
 };
 const DEFAULT_PAGES = {
-  home: { title: 'Guwahati Teer Result Today {date} | Teer Common Number | Previous Result List', h1: 'Guwahati Teer Result Today {date} | Teer Common Number | Previous Result List' },
-  history: { title: 'Guwahati Teer Result History — All Previous Results', h1: 'Guwahati Teer Result History' },
-  record: { title: 'Guwahati Teer Result Record — Full Draw History', h1: 'Guwahati Teer Result Record' },
-  target: { title: 'Guwahati Teer Target Number — Chart & Reference', h1: 'Guwahati Teer Target Number' },
-  about: { title: 'About Guwahati Teer — How the Draw Works', h1: 'About Guwahati Teer' },
-  contact: { title: 'Contact — Guwahati Teer Result', h1: 'Contact' },
-  blog: { title: 'Guwahati Teer Blog — News & Guides', h1: 'Guwahati Teer Blog' }
+  home: { title: 'Dispur Teer Result Today {date} | Teer Common Number | Previous Result List', h1: 'Dispur Teer Result Today {date} | Teer Common Number | Previous Result List' },
+  history: { title: 'Dispur Teer Result History — All Previous Results', h1: 'Dispur Teer Result History' },
+  record: { title: 'Dispur Teer Result Record — Full Draw History', h1: 'Dispur Teer Result Record' },
+  target: { title: 'Dispur Teer Target Number — Chart & Reference', h1: 'Dispur Teer Target Number' },
+  about: { title: 'About Dispur Teer — How the Draw Works', h1: 'About Dispur Teer' },
+  contact: { title: 'Contact — Dispur Teer Result', h1: 'Contact' },
+  blog: { title: 'Dispur Teer Blog — News & Guides', h1: 'Dispur Teer Blog' }
 };
 const DEFAULT_SETTINGS = { fr: '16:00', sr: '17:00', theme: { ...DEFAULT_THEME }, site: { ...DEFAULT_SITE }, pages: structuredClone(DEFAULT_PAGES) };
 const SITE_KEYS = Object.keys(DEFAULT_SITE);
@@ -426,42 +426,110 @@ export async function onRequest(context) {
     const posts = [...store.posts].sort((a, b) => String(b.updated || b.created || '').localeCompare(String(a.updated || a.created || '')));
     return respond({ posts });
   }
-  // GET /api/external-results — Shillong + Khanapara (live only, not stored)
+  // GET /api/external-results — Shillong only (live display, never in history)
+  //
+  // A number is published only when all of these hold:
+  //   1. the Shillong table on the source carries TODAY's date (that page re-stamps its
+  //      heading at midnight but can leave yesterday's numbers in the cells — stale leak)
+  //   2. the cell holds exactly two digits ("Off" or a spinner means no result yet)
+  //   3. that round's scheduled time has passed
+  //   4. F/R appears before S/R; a second round never shows without a first
+  // Anything else returns null and the page prints XX. The KV cache is same-day only and
+  // is written exclusively from values that already cleared every gate. A neighbour
+  // market's numbers are never borrowed — a wrong number is worse than a blank one.
   if (path === '/api/external-results' && method === 'GET') {
     const today = istToday();
-    let cached = null;
-    try { cached = await env.GT_STORE.get('external_results', 'json'); } catch (e) {}
+    const istClock = istNow();
+    const nowMin = Number(istClock.slice(11, 13)) * 60 + Number(istClock.slice(14, 16));
+    const ROUNDS = { fr: 15 * 60 + 15, sr: 16 * 60 + 15 };
+    const display = today.split('-').reverse().join('.');
+    const blank = () => ({ date: today, dateDisplay: display, shillong: { fr: null, sr: null }, source: null, updated: istClock });
+    let cached = null, override = null;
+    try { cached = await env.GT_STORE.get('external_results_v2', 'json'); } catch (e) {}
+    try { override = await env.GT_STORE.get('external_override', 'json'); } catch (e) {}
+    const usable = c => (c && c.date === today ? c : null);
+    cached = usable(cached);
+    override = usable(override);
+
+    let data;
     try {
-      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 120 } });
-      if (!res.ok) {
-        if (cached && cached.date === today) return respond(cached);
-        return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
-      }
+      const res = await fetch('https://shillongteergrounds.in/', { cf: { cacheTtl: 60 } });
+      if (!res.ok) throw new Error('source ' + res.status);
       const html = await res.text();
-      const frMatches = [...html.matchAll(/data-stg-cell='fr'>(\d{2})<\/td>/g)];
-      const srMatches = [...html.matchAll(/data-stg-cell='sr'>(\d{2})<\/td>/g)];
-      const dateMatch = html.match(/Shillong Teer Result[^]*?(\d{2}\.\d{2}\.\d{4})/);
-      const dateRaw = dateMatch ? dateMatch[1] : null;
-      let dateISO = today;
-      if (dateRaw && dateRaw.includes('.')) { const parts = dateRaw.split('.'); if (parts.length === 3) dateISO = parts[2] + '-' + parts[1] + '-' + parts[0]; }
-      const shillong = { fr: frMatches[0]?.[1] || null, sr: srMatches[0]?.[1] || null };
-      const khanapara = { fr: frMatches[1]?.[1] || null, sr: srMatches[1]?.[1] || null };
-      const hasResults = shillong.fr || shillong.sr || khanapara.fr || khanapara.sr;
-      // check if results actually changed from cached
-      const resultsChanged = !cached || cached.shillong?.fr !== shillong.fr || cached.shillong?.sr !== shillong.sr || cached.khanapara?.fr !== khanapara.fr || cached.khanapara?.sr !== khanapara.sr;
-      const data = { date: dateISO, dateDisplay: dateRaw, shillong, khanapara, updated: istNow() };
-      if (dateISO === today && hasResults && resultsChanged) {
-        // new results appeared — cache and return
-        try { await kvPut(env, 'external_results', JSON.stringify(data)); } catch (e) {}
-        return respond(data);
+
+      // isolate the Shillong table; a number can never be read out of a neighbour's row
+      function marketBlock(key) {
+        const at = html.indexOf('data-stg-market="' + key + '"');
+        if (at < 0) return null;
+        const end = html.indexOf('</table>', at);
+        return end < 0 ? null : html.slice(at, end);
       }
-      // source hasn't updated yet (same results as before, or old date)
-      if (cached && cached.date === today) return respond(cached); // keep showing today's
-      return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
+      function cell(block, which) {
+        if (!block) return null;
+        const m = block.match(new RegExp('data-stg-cell=[\'"]' + which + '[\'"]>\\s*(\\d{2})[^0-9]'));
+        return m ? m[1] : null;
+      }
+      function marketDate(block) {
+        if (!block) return null;
+        const m = block.match(/stg-date-val">\s*(\d{2})\.(\d{2})\.(\d{4})/);
+        return m ? m[3] + '-' + m[2] + '-' + m[1] : null;
+      }
+
+      const block = marketBlock('shillong');
+      const sameDay = marketDate(block) === today;
+      const out = { fr: null, sr: null };
+      if (sameDay) {
+        const raw = { fr: cell(block, 'fr'), sr: cell(block, 'sr') };
+        if (raw.fr && nowMin >= ROUNDS.fr) out.fr = raw.fr;
+        if (raw.sr && nowMin >= ROUNDS.sr && out.fr) out.sr = raw.sr;
+      }
+
+      if (!out.fr) {
+        data = cached || blank();
+      } else {
+        data = { date: today, dateDisplay: display, shillong: out, source: 'shillongteergrounds.in', updated: istClock };
+        const same = cached
+          && JSON.stringify(cached.shillong) === JSON.stringify(data.shillong);
+        if (!same) { try { await kvPut(env, 'external_results_v2', JSON.stringify(data)); } catch (e) {} }
+      }
     } catch (e) {
-      if (cached && cached.date === today) return respond(cached);
-      return respond({ date: today, shillong: { fr: null, sr: null }, khanapara: { fr: null, sr: null }, updated: istNow() });
+      data = cached || blank();
     }
+
+    // admin-pinned numbers win over the source (used when the source lags or mislabels)
+    if (override && override.shillong && (override.shillong.fr || override.shillong.sr)) {
+      data = {
+        date: today,
+        dateDisplay: display,
+        shillong: {
+          fr: override.shillong.fr ? String(override.shillong.fr) : data.shillong.fr,
+          sr: override.shillong.sr ? String(override.shillong.sr) : data.shillong.sr
+        },
+        source: 'admin',
+        updated: data.updated
+      };
+    }
+    data.pending = { shillong: { fr: !data.shillong.fr, sr: !data.shillong.sr } };
+    return respond(data);
+  }
+
+  // POST /api/external-override — pin today's Shillong numbers by hand.
+  // Used when the source feed lags, mislabels, or is down. Admin only, display only,
+  // never written into the history table. Send an empty body to clear it.
+  if (path === '/api/external-override' && method === 'POST') {
+    let body; try { body = await readBody(request, 2048); } catch (e) { return respond({ error: e.message }, 400); }
+    const date = String(body.date || istToday());
+    if (!validDate(date)) return respond({ error: 'Date must be YYYY-MM-DD.' }, 400);
+    const two = v => { const s = String(v == null ? '' : v).trim(); return /^\d{2}$/.test(s) ? s : null; };
+    const sh = body.shillong || {};
+    const entry = { date, shillong: { fr: two(sh.fr), sr: two(sh.sr) } };
+    if (!entry.shillong.fr && !entry.shillong.sr) {
+      await env.GT_STORE.delete('external_override');
+      return respond({ ok: true, cleared: true });
+    }
+    entry.updated = istNow();
+    await kvPut(env, 'external_override', JSON.stringify(entry));
+    return respond({ ok: true, override: entry });
   }
 
   if (path === '/api/login' && method === 'POST') {
@@ -490,7 +558,7 @@ export async function onRequest(context) {
   }
 
   // guarded writes
-  const isWrite = ['/api/results', '/api/settings', '/api/backup', '/api/posts', '/api/admin/password', '/api/admin/purge-drafts'].includes(path)
+  const isWrite = ['/api/results', '/api/settings', '/api/backup', '/api/posts', '/api/admin/password', '/api/admin/purge-drafts', '/api/external-override'].includes(path)
     || path.startsWith('/api/results/') || path.startsWith('/api/posts/');
   if (isWrite) {
     if (!(await isAuthed(request, env))) return respond({ error: 'Sign in first.' }, 401);

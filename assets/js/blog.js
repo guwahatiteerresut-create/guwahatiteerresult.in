@@ -247,7 +247,7 @@
       })
       .then(function (j) {
         var post = j.post;
-        document.title = post.title + ' — Guwahati Teer Blog';
+        document.title = post.title + ' — Dispur Teer Blog';
         var h1 = document.querySelector('[data-page-h1]');
         if (h1) h1.textContent = post.title;
         if (metaEl) metaEl.textContent = fmtDate(post.updated || post.created);

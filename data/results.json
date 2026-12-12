@@ -11,10 +11,10 @@
       "line": "#b2dfdb"
     },
     "site": {
-      "name": "Guwahati Teer Result",
-      "brandName": "GuwahatiTeerResult",
+      "name": "Dispur Teer Result",
+      "brandName": "DispurTeerResult",
       "domain": "guwahatiteerresult.in",
-      "ticker1": "Guwahati Teer Result: numbers posted the minute each round closes",
+      "ticker1": "Dispur Teer Result: numbers posted the minute each round closes",
       "ticker2": "First round 4:00 PM • Second round 5:00 PM • no draw on Sunday",
       "ticker3": "Common number, house-ending and previous result list updated daily",
       "notice": "Results are logged after each round closes. No draw on Sunday.",
@@ -26,32 +26,32 @@
     },
     "pages": {
       "home": {
-        "title": "Guwahati Teer Result Today {date} | Teer Common Number | Previous Result List",
-        "h1": "Guwahati Teer Result Today {date} | Teer Common Number | Previous Result List"
+        "title": "Dispur Teer Result Today {date} | Teer Common Number | Previous Result List",
+        "h1": "Dispur Teer Result Today {date} | Teer Common Number | Previous Result List"
       },
       "history": {
-        "title": "Guwahati Teer Result History — All Previous Results",
-        "h1": "Guwahati Teer Result History"
+        "title": "Dispur Teer Result History — All Previous Results",
+        "h1": "Dispur Teer Result History"
       },
       "record": {
-        "title": "Guwahati Teer Result Record — Full Draw History",
-        "h1": "Guwahati Teer Result Record"
+        "title": "Dispur Teer Result Record — Full Draw History",
+        "h1": "Dispur Teer Result Record"
       },
       "target": {
-        "title": "Guwahati Teer Target Number — Chart & Reference",
-        "h1": "Guwahati Teer Target Number"
+        "title": "Dispur Teer Target Number — Chart & Reference",
+        "h1": "Dispur Teer Target Number"
       },
       "about": {
-        "title": "About Guwahati Teer - How the Draw Works",
-        "h1": "About Guwahati Teer"
+        "title": "About Dispur Teer - How the Draw Works",
+        "h1": "About Dispur Teer"
       },
       "contact": {
-        "title": "Contact - Guwahati Teer Result",
+        "title": "Contact - Dispur Teer Result",
         "h1": "Contact"
       },
       "blog": {
-        "title": "Guwahati Teer Blog — News & Guides",
-        "h1": "Guwahati Teer Blog"
+        "title": "Dispur Teer Blog — News & Guides",
+        "h1": "Dispur Teer Blog"
       }
     }
   },

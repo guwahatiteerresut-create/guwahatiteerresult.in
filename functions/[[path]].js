@@ -111,7 +111,7 @@ export async function onRequest(context) {
         const today = istDate();
         const todayRow = rowsAny.find(r => r.date === today);
         const main = todayRow || rowsAny[0];
-        const label = todayRow ? 'Guwahati Teer Result Today' : 'Latest Guwahati Teer Result';
+        const label = todayRow ? 'Dispur Teer Result Today' : 'Latest Dispur Teer Result';
 
         const answer =
           `<strong>${label} (${dmy(main.date)}):</strong> ` +
@@ -124,7 +124,7 @@ export async function onRequest(context) {
         const block =
           `\n<div class="ai-answer" style="margin:12px 0 16px;padding:12px 14px;border:1px solid var(--blue-line,#b2dfdb);border-radius:10px;background:var(--blue-soft,#e0f2f1);font-size:.95rem;line-height:1.6">` +
           `<p style="margin:0 0 6px">${answer}</p>` +
-          `<p style="margin:0;font-size:.82rem;color:#33534f">Recent Guwahati Teer results — ${recent}</p>` +
+          `<p style="margin:0;font-size:.82rem;color:#33534f">Recent Dispur Teer results — ${recent}</p>` +
           `</div>\n`;
 
         html = html.replace('<h1 data-page-h1>', block + '<h1 data-page-h1>');
@@ -132,21 +132,21 @@ export async function onRequest(context) {
         const jsonld = `<script type="application/ld+json">${JSON.stringify({
           '@context': 'https://schema.org',
           '@type': 'WebPage',
-          name: 'Guwahati Teer Result Today',
+          name: 'Dispur Teer Result Today',
           url: SITE + '/',
           description: `${label} ${dmy(main.date)}: First Round ${main.r1 || '--'}, Second Round ${main.r2 || '--'}.`,
           dateModified: main.date,
           about: {
             '@type': 'Thing',
-            name: 'Guwahati Teer Result',
-            description: `Guwahati Teer first round and second round result for ${dmy(main.date)}.`,
+            name: 'Dispur Teer Result',
+            description: `Dispur Teer first round and second round result for ${dmy(main.date)}.`,
           },
           mainEntity: {
             '@type': 'Dataset',
-            name: 'Guwahati Teer Result History',
-            description: `Guwahati Teer daily results. Latest ${dmy(main.date)}: F/R ${main.r1 || '--'}, S/R ${main.r2 || '--'}.`,
+            name: 'Dispur Teer Result History',
+            description: `Dispur Teer daily results. Latest ${dmy(main.date)}: F/R ${main.r1 || '--'}, S/R ${main.r2 || '--'}.`,
             temporalCoverage: '2020-01-01/..',
-            creator: { '@type': 'Organization', name: 'Guwahati Teer Result', url: SITE + '/' },
+            creator: { '@type': 'Organization', name: 'Dispur Teer Result', url: SITE + '/' },
           },
         })}</script>\n`;
         html = html.replace('</head>', jsonld + '</head>');

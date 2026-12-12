@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Dashboard — Teer Admin</title>
 <link rel="icon" href="/assets/img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/admin/assets/css/admin.css?v=10">
+<link rel="stylesheet" href="/admin/assets/css/admin.css?v=12">
 </head>
 <body>
 
@@ -67,6 +67,31 @@
         <p class="hint" id="hint">Nothing is visible on the site until you publish.</p>
         <p class="log" id="log"></p>
       </form>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h">
+      <h2>Shillong — today</h2>
+      <span class="badge sched" id="ext-state">live feed</span>
+    </div>
+    <div class="card-body">
+      <p class="hint">Display only — these numbers never enter the history table. The home page shows XX until a round is actually out. If the feed is late or wrong, type the numbers here to pin them for today.</p>
+      <div class="duo">
+        <label class="field">
+          <span>Shillong F/R</span>
+          <input type="text" id="ext-sh-fr" inputmode="numeric" maxlength="2" placeholder="XX" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>Shillong S/R</span>
+          <input type="text" id="ext-sh-sr" inputmode="numeric" maxlength="2" placeholder="XX" autocomplete="off">
+        </label>
+      </div>
+      <div class="act-row">
+        <button class="btn" type="button" id="ext-save">Pin these numbers</button>
+        <button class="btn ghost" type="button" id="ext-clear">Clear pin</button>
+      </div>
+      <p class="hint" id="ext-log">A pin holds until midnight, then the feed takes over again.</p>
     </div>
   </section>
 
@@ -136,7 +161,7 @@
       <div class="preview" id="preview" aria-hidden="true">
         <div class="pv-head" id="pv-head">
           <span class="pv-mark" id="pv-mark">GT</span>
-          <span class="pv-name" id="pv-name">Guwahati Teer Result</span>
+          <span class="pv-name" id="pv-name">Dispur Teer Result</span>
           <span class="pv-nav" id="pv-nav">Home</span>
         </div>
         <div class="pv-body" id="pv-body">
@@ -351,6 +376,6 @@
   </p>
 </main>
 
-<script src="/admin/assets/js/dashboard.js?v=10"></script>
+<script src="/admin/assets/js/dashboard.js?v=12"></script>
 </body>
 </html>
