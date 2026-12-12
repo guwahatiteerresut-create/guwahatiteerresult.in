@@ -503,7 +503,9 @@ export async function onRequest(context) {
       if (!sr || nowMin < ROUNDS.sr || !fr) sr = null;
 
       if (!fr) {
-        data = cached || blank();
+        // the source answered but has not published today's number yet — XX, and the
+        // source field still records that we reached it (null means fetch failed)
+        data = cached || Object.assign(blank(), { source: 'shillong-teer-ground.com' });
       } else {
         data = { date: today, dateDisplay: display, shillong: { fr, sr }, source: 'shillong-teer-ground.com', updated: istClock };
         const same = cached
