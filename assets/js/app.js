@@ -246,17 +246,44 @@
     return null;
   }
 
+  /* The board does not reset at midnight. It keeps the newest published draw
+     (date and numbers) until one hour before the next first round — 3:00 PM for
+     a 4:00 PM draw — then it rolls: today's date, XX until the number is entered.
+     Sunday never rolls; there is no draw, so Saturday stays on screen. */
+  function boardCutoff() {
+    var s = DATA.settings || {};
+    var m = String(s.fr || '16:00').match(/^(\d{1,2}):(\d{2})$/);
+    var fr = m ? (+m[1]) * 60 + (+m[2]) : 16 * 60;
+    return (fr - 60 + 1440) % 1440;
+  }
+
+  function boardKey(now) {
+    var today = keyOf(now);
+    var mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+    if (now.getUTCDay() !== 0 && mins >= boardCutoff()) return today;
+    // before the roll the previous draw stays up — even if tomorrow's row was
+    // entered early, the board date must not jump ahead of 3:00 PM
+    for (var i = 0; i < DATA.results.length; i++) {
+      if (DATA.results[i].date < today) return DATA.results[i].date;
+    }
+    for (var j = 0; j < DATA.results.length; j++) {
+      if (DATA.results[j].date <= today) return DATA.results[j].date;
+    }
+    return today;
+  }
+
   /* ---------- header bits ---------- */
 
   function fillDates() {
     var now = wall();
-    var today = keyOf(now);
+    var key = boardKey(now);
+    var dow = new Date(key + 'T00:00:00Z').getUTCDay();
 
-    setAll('[data-today]', dotted(today));
-    setAll('[data-updated]', niceDate(today) + ' · ' + DOW[now.getUTCDay()]);
+    setAll('[data-today]', dotted(key));
+    setAll('[data-updated]', niceDate(key) + ' · ' + DOW[dow]);
     setAll('[data-year]', String(now.getUTCFullYear()));
 
-    document.title = 'Dispur Teer Result Today ' + dotted(today) +
+    document.title = 'Dispur Teer Result Today ' + dotted(key) +
       ' | Teer Common Number | Previous Result List';
   }
 
@@ -268,10 +295,12 @@
   /* ---------- today's table ---------- */
 
   function renderToday() {
-    var key = keyOf(wall());
+    var now = wall();
+    var key = boardKey(now);
     var row = rowFor(key);
     paint('[data-fr]', row ? row.r1 : null);
     paint('[data-sr]', row ? row.r2 : null);
+    setAll('[data-today]', dotted(key));
   }
 
   function paint(sel, value) {
@@ -279,7 +308,7 @@
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (value === null || value === undefined) {
-        el.textContent = '--';
+        el.textContent = 'XX';
         el.classList.add('pending');
       } else {
         el.textContent = value;
@@ -529,30 +558,31 @@
   }
 
   function scheduleAutoRefresh() {
-    var delays = [msUntil(16, 1), msUntil(17, 1), msUntil(0, 0)];
+    var s = DATA.settings || {};
+    var m = String(s.fr || '16:00').match(/^(\d{1,2}):(\d{2})$/);
+    var frH = m ? +m[1] : 16, frM = m ? +m[2] : 0;
+    var cut = (frH * 60 + frM - 60 + 1440) % 1440;
+    var delays = [
+      msUntil(Math.floor(cut / 60), (cut % 60) + 1),
+      msUntil(frH, frM + 1),
+      msUntil(frH + 1, frM + 1)
+    ];
     var next = Math.min.apply(null, delays);
     if (next > 0 && next < 25 * 60 * 60 * 1000) {
       setTimeout(function () { location.reload(); }, next);
     }
   }
 
+  function tick() {
+    fillDates();
+    renderToday();
+    renderExternal();
+  }
+
 
   function boot() {
     fillDates();
     paintTimes();
-
-    var bootSettings = DATA.settings || {};
-    applyTheme(bootSettings.theme);
-    applySite(bootSettings.site);
-    applyPage(bootSettings.pages);
-
-    scheduleAutoRefresh();
-    var bootSettings = DATA.settings || {};
-    applyTheme(bootSettings.theme);
-    applySite(bootSettings.site);
-    applyPage(bootSettings.pages);
-
-    scheduleAutoRefresh();
     wireContact();
     wireShare();
 
@@ -562,9 +592,11 @@
       applyTheme(settings.theme);
       applySite(settings.site);
       applyPage(settings.pages);
+      fillDates();
       renderToday();
+      scheduleAutoRefresh();
       renderExternal();
-      setInterval(renderExternal, 5 * 60 * 1000); // auto-refresh every 5 min
+      setInterval(tick, 5 * 60 * 1000); // re-read the clock every 5 min, no reload needed
       renderCommon();
       renderDirect();
       renderSplit();
